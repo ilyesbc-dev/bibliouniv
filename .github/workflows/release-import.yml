@@ -1,0 +1,113 @@
+name: One-time verified BiblioUniv import
+on:
+  push:
+    branches: [hardening/production-readiness]
+    paths:
+      - release-source.zip
+      - .github/workflows/release-import.yml
+concurrency:
+  group: biblio-release-import
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable_ci_root_password
+          MYSQL_DATABASE: bibliouniv_test
+          MYSQL_USER: biblio_test
+          MYSQL_PASSWORD: disposable_ci_database_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: bibliouniv_test
+      DB_USER: biblio_test
+      DB_PASS: disposable_ci_database_password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack the exact release source
+        run: |
+          echo 'b040f694558e8718342d2e9d2edc5abb17a94013cd3d8634635449cffe6e32eb  release-source.zip' | sha256sum --check
+          unzip -o release-source.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql, fileinfo
+          coverage: none
+      - name: PHP syntax
+        run: |
+          find backend -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/security.php
+      - name: Initialize disposable database
+        run: |
+          export MYSQL_PWD="$DB_PASS"
+          mysql -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" < database/database.cloud.sql
+          password="$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          echo "TEST_PASSWORD=$password" >> "$GITHUB_ENV"
+          export BIBLIO_NEW_PASSWORD="$password" BIBLIO_ROTATE_CONFIRM=1
+          for email in admin@bibliouniv.dz yasmine.amrani@univ.dz mehdi.bouzid@univ.dz; do
+            php backend/tools/rotate-password.php "$email"
+          done
+      - name: PHP integration
+        run: |
+          php -S 127.0.0.1:8080 -t backend > /tmp/biblio-php.log 2>&1 &
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8080/health.php > /dev/null; then break; fi
+            sleep 1
+          done
+          python3 tests/integration.py
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Cross-browser tests
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium firefox webkit
+          if ! curl --fail --silent http://127.0.0.1:8080/health.php > /dev/null; then
+            php -S 127.0.0.1:8080 -t ../backend > /tmp/biblio-php-browser.log 2>&1 &
+          fi
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8080/health.php > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:e2e
+
+  commit-verified-source:
+    needs: test
+    if: github.ref == 'refs/heads/hardening/production-readiness'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit only verified source to the test branch
+        run: |
+          echo 'b040f694558e8718342d2e9d2edc5abb17a94013cd3d8634635449cffe6e32eb  release-source.zip' | sha256sum --check
+          unzip -o release-source.zip
+          git rm release-source.zip
+          git add --all
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import tested BiblioUniv source improvements'
+          git push origin HEAD:refs/heads/hardening/production-readiness
