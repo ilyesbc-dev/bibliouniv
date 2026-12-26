@@ -38,8 +38,9 @@ if ($reservation['statut'] !== 'en_attente') {
     ], 409);
 }
 
-$stmtUpdate = $pdo->prepare("UPDATE reservations SET statut = 'annulee' WHERE id = :id");
-$stmtUpdate->execute([':id' => $reservationId]);
+$stmtUpdate = $pdo->prepare("UPDATE reservations SET statut = 'annulee' WHERE id = :id AND utilisateur_id = :uid AND statut = 'en_attente'");
+$stmtUpdate->execute([':id' => $reservationId, ':uid' => $uid]);
+if ($stmtUpdate->rowCount() !== 1) jsonResponse(['success' => false, 'message' => 'Réservation déjà traitée.'], 409);
 
 jsonResponse([
     'success' => true,

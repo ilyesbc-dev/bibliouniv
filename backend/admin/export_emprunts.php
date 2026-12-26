@@ -59,7 +59,12 @@ fputcsv($output, [
     'Statut',
 ], ';');
 
+function csvSafe($value) {
+    if (is_string($value) && preg_match('/^[\s\x00-\x1f]*[=+@-]/', $value)) return "'" . $value;
+    return $value;
+}
 foreach ($rows as $row) {
+    $row = array_map('csvSafe', $row);
     fputcsv($output, [
         $row['id'],
         $row['matricule'],

@@ -10,15 +10,7 @@ CREATE DATABASE IF NOT EXISTS `bibliouniv`
 
 USE `bibliouniv`;
 
--- Désactiver temporairement les vérifications FK pour réimportation propre
-SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS `emprunts`;
-DROP TABLE IF EXISTS `reservations`;
-DROP TABLE IF EXISTS `livres`;
-DROP TABLE IF EXISTS `categories`;
-DROP TABLE IF EXISTS `messages`;
-DROP TABLE IF EXISTS `utilisateurs`;
-SET FOREIGN_KEY_CHECKS = 1;
+-- Installation neuve uniquement (ne pas réimporter sur une base existante)
 
 -- ============================================================================
 -- 1. Table: utilisateurs
@@ -140,20 +132,17 @@ CREATE TABLE `messages` (
 -- ============================================================================
 -- DONNÉES DE DÉMONSTRATION (Seed Data)
 -- ============================================================================
--- Comptes de test :
---   Admin    : admin@bibliouniv.dz   / Admin@2026
---   Étudiants: <email>@univ.dz       / Student@2026
--- Hash bcrypt générés via password_hash() en PHP 8.2.
+-- Les comptes de démonstration nécessitent un mot de passe défini hors du dépôt.
 -- ============================================================================
 
 INSERT INTO `utilisateurs` (`nom`, `prenom`, `matricule`, `groupe`, `email`, `mot_de_passe`, `role`, `actif`, `date_inscription`) VALUES
-('Benali',   'Karim',   'ADM-2026-001', 'ADMIN',  'admin@bibliouniv.dz',      '$2y$10$dx4/0I6R5nb1QeX2/1zCAusuILlUtWqUTVsV6OUrdA4uzLkb8e8b.', 'admin',    1, DATE_SUB(NOW(), INTERVAL 180 DAY)),
-('Amrani',   'Yasmine', '202331045101', 'ISIL-1', 'yasmine.amrani@univ.dz',   '$2y$10$wqnyFBWgm/QMbn1ICFGLg.Bdd6b5mlzLTNuM.o4AtaAXHK4pUrGDi', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 120 DAY)),
-('Bouzid',   'Mehdi',   '202331045102', 'ISIL-1', 'mehdi.bouzid@univ.dz',     '$2y$10$wqnyFBWgm/QMbn1ICFGLg.Bdd6b5mlzLTNuM.o4AtaAXHK4pUrGDi', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 110 DAY)),
-('Cherif',   'Ines',    '202331045103', 'ISIL-2', 'ines.cherif@univ.dz',      '$2y$10$wqnyFBWgm/QMbn1ICFGLg.Bdd6b5mlzLTNuM.o4AtaAXHK4pUrGDi', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 95 DAY)),
-('Khelifi',  'Rayan',   '202331045104', 'ISIL-2', 'rayan.khelifi@univ.dz',    '$2y$10$wqnyFBWgm/QMbn1ICFGLg.Bdd6b5mlzLTNuM.o4AtaAXHK4pUrGDi', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 80 DAY)),
-('Mansouri', 'Sarah',   '202331045105', 'ISIL-3', 'sarah.mansouri@univ.dz',   '$2y$10$wqnyFBWgm/QMbn1ICFGLg.Bdd6b5mlzLTNuM.o4AtaAXHK4pUrGDi', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 60 DAY)),
-('Taleb',    'Omar',    '202331045106', 'ISIL-3', 'omar.taleb@univ.dz',       '$2y$10$wqnyFBWgm/QMbn1ICFGLg.Bdd6b5mlzLTNuM.o4AtaAXHK4pUrGDi', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 45 DAY));
+('Benali',   'Karim',   'ADM-2026-001', 'ADMIN',  'admin@bibliouniv.dz',      '!PASSWORD_NOT_SET!', 'admin',    1, DATE_SUB(NOW(), INTERVAL 180 DAY)),
+('Amrani',   'Yasmine', '202331045101', 'ISIL-1', 'yasmine.amrani@univ.dz',   '!PASSWORD_NOT_SET!', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 120 DAY)),
+('Bouzid',   'Mehdi',   '202331045102', 'ISIL-1', 'mehdi.bouzid@univ.dz',     '!PASSWORD_NOT_SET!', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 110 DAY)),
+('Cherif',   'Ines',    '202331045103', 'ISIL-2', 'ines.cherif@univ.dz',      '!PASSWORD_NOT_SET!', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 95 DAY)),
+('Khelifi',  'Rayan',   '202331045104', 'ISIL-2', 'rayan.khelifi@univ.dz',    '!PASSWORD_NOT_SET!', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 80 DAY)),
+('Mansouri', 'Sarah',   '202331045105', 'ISIL-3', 'sarah.mansouri@univ.dz',   '!PASSWORD_NOT_SET!', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 60 DAY)),
+('Taleb',    'Omar',    '202331045106', 'ISIL-3', 'omar.taleb@univ.dz',       '!PASSWORD_NOT_SET!', 'etudiant', 1, DATE_SUB(NOW(), INTERVAL 45 DAY));
 
 INSERT INTO `categories` (`nom`, `description`) VALUES
 ('Informatique & Génie Logiciel', 'Architecture logicielle, algorithmique, développement web et bonnes pratiques.'),

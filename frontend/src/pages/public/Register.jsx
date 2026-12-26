@@ -91,7 +91,7 @@ export default function Register() {
     if (form.groupe.trim().length < 2) next.groupe = 'Veuillez indiquer votre groupe (ex: ISIL-1).';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = 'Adresse email invalide.';
     if (uniqueStatus.email === false) next.email = 'Cette adresse email est déjà utilisée.';
-    if (form.password.length < 6) next.password = 'Le mot de passe doit contenir au moins 6 caractères.';
+    if (new TextEncoder().encode(form.password).length < 12 || new TextEncoder().encode(form.password).length > 72) next.password = 'Le mot de passe doit contenir entre 12 et 72 octets.';
     if (form.password !== form.confirm_password) next.confirm_password = 'Les mots de passe ne correspondent pas.';
     return next;
   };

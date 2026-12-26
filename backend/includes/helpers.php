@@ -105,8 +105,12 @@ function handleCoverUpload(array $file): array
         mkdir(UPLOAD_DIR, 0755, true);
     }
 
+    $size = @getimagesize($file['tmp_name']);
+    if (!$size || $size[0] > 5000 || $size[1] > 5000 || $size[0] < 1 || $size[1] < 1) {
+        return ['error' => 'Dimensions de couverture invalides.'];
+    }
     $extension = $allowedMimes[$mime];
-    $uniqueName = uniqid('cover_', true) . '.' . $extension;
+    $uniqueName = 'cover_' . bin2hex(random_bytes(16)) . '.' . $extension;
     $destination = UPLOAD_DIR . $uniqueName;
 
     if (!move_uploaded_file($file['tmp_name'], $destination)) {

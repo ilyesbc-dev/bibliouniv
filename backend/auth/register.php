@@ -37,8 +37,8 @@ if (mb_strlen($groupe) < 2) {
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $errors['email'] = 'Adresse email invalide.';
 }
-if (strlen($password) < 6) {
-    $errors['password'] = 'Le mot de passe doit contenir au moins 6 caractères.';
+if (strlen($password) < 12 || strlen($password) > 72) {
+    $errors['password'] = 'Le mot de passe doit contenir entre 12 et 72 octets.';
 }
 if ($password !== $confirmPassword) {
     $errors['confirm_password'] = 'Les mots de passe ne correspondent pas.';

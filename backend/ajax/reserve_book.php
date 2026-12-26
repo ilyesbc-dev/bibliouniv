@@ -29,6 +29,14 @@ if ($livreId <= 0) {
 $pdo = getPDO();
 // Synchroniser automatiquement les emprunts en retard avant les contrôles
 syncOverdueLoans($pdo);
+$pdo->beginTransaction();
+try {
+    $lock = $pdo->prepare('SELECT id FROM utilisateurs WHERE id = :id AND actif = 1 FOR UPDATE');
+    $lock->execute([':id' => $uid]);
+    if (!$lock->fetch()) {
+        $pdo->rollBack();
+        jsonResponse(['success' => false, 'message' => 'Compte indisponible.'], 403);
+    }
 
 // 1. Vérifier que le livre existe et est disponible
 $stmtBook = $pdo->prepare('SELECT id, titre, nb_disponibles FROM livres WHERE id = :id LIMIT 1');
@@ -36,16 +44,19 @@ $stmtBook->execute([':id' => $livreId]);
 $book = $stmtBook->fetch();
 
 if (!$book) {
+    $pdo->rollBack();
     jsonResponse(['success' => false, 'message' => 'Livre introuvable.'], 404);
 }
 
 if ((int) $book['nb_disponibles'] <= 0) {
+    $pdo->rollBack();
     jsonResponse(['success' => false, 'message' => 'Aucun exemplaire n\'est disponible actuellement pour ce livre.'], 409);
 }
 
 // 2. Vérifier l'absence d'emprunt en retard non résolu
 $quota = getStudentQuotaStats($pdo, $uid);
 if ($quota['overdue_loans'] > 0) {
+    $pdo->rollBack();
     jsonResponse([
         'success' => false,
         'message' => 'Réservation bloquée : vous avez ' . $quota['overdue_loans'] . ' emprunt(s) en retard. Veuillez le(s) restituer à la bibliothèque.',
@@ -58,6 +69,7 @@ $stmtDupRes = $pdo->prepare(
 );
 $stmtDupRes->execute([':uid' => $uid, ':lid' => $livreId]);
 if ($stmtDupRes->fetch()) {
+    $pdo->rollBack();
     jsonResponse(['success' => false, 'message' => 'Vous avez déjà une réservation en attente pour ce livre.'], 409);
 }
 
@@ -66,11 +78,13 @@ $stmtDupLoan = $pdo->prepare(
 );
 $stmtDupLoan->execute([':uid' => $uid, ':lid' => $livreId]);
 if ($stmtDupLoan->fetch()) {
+    $pdo->rollBack();
     jsonResponse(['success' => false, 'message' => 'Vous avez déjà un emprunt en cours pour ce livre.'], 409);
 }
 
 // 4. Vérifier la limite maximale de 3 emprunts + réservations actifs
 if ($quota['total_active'] >= MAX_ACTIVE_ITEMS) {
+    $pdo->rollBack();
     jsonResponse([
         'success' => false,
         'message' => 'Limite atteinte : vous ne pouvez pas dépasser ' . MAX_ACTIVE_ITEMS . ' emprunts/réservations actifs simultanément.',
@@ -86,8 +100,14 @@ $stmtInsert->execute([
     ':lid' => $livreId,
 ]);
 
+$reservationId = (int) $pdo->lastInsertId();
+$pdo->commit();
 jsonResponse([
     'success'        => true,
     'message'        => 'Réservation confirmée pour « ' . $book['titre'] . ' ». En attente de validation par un bibliothécaire.',
-    'reservation_id' => (int) $pdo->lastInsertId(),
+    'reservation_id' => $reservationId,
 ], 201);
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    jsonResponse(['success' => false, 'message' => 'Réservation impossible pour le moment.'], 503);
+}

@@ -27,11 +27,12 @@ function getPDO(): PDO
         try {
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
         } catch (PDOException $e) {
-            http_response_code(500);
+            if (PHP_SAPI === 'cli') throw new RuntimeException('Database unavailable.');
+            http_response_code(503);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'success' => false,
-                'message' => 'Erreur de connexion à la base de données.',
+                'message' => 'Base de données temporairement indisponible. Veuillez réessayer.',
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }
