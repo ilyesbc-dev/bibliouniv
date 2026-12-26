@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { resolveCoverUrl } from '../api/client';
+import { resolveCoverUrl, getIsbnCoverUrl } from '../api/client';
 
 const CATEGORY_TONES = {
   Informatique: { bg: '#DFD6C5', ink: '#1D1B18', muted: '#4A4338' },
@@ -25,23 +25,24 @@ export function getCategoryTone(categorie) {
 }
 
 export function BookCover({ book, size = 'card' }) {
-  const coverSrc = resolveCoverUrl(book?.couverture_url);
-  const [imageFailed, setImageFailed] = useState(false);
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [coverSrc]);
+  const uploaded = resolveCoverUrl(book?.couverture_url);
+  const isbnCover = getIsbnCoverUrl(book?.isbn);
+  const [failed, setFailed] = useState([]);
+  useEffect(() => setFailed([]), [uploaded, isbnCover]);
+  const coverSrc = [uploaded, isbnCover].find(src => src && !failed.includes(src));
 
   const tone = getCategoryTone(book?.categorie_nom);
 
-  if (coverSrc && !imageFailed) {
+  if (coverSrc) {
     return (
       <div className={`book-cover book-cover-${size}`}>
         <img
           src={coverSrc}
           alt={`Couverture de ${book.titre}`}
           loading="lazy"
-          onError={() => setImageFailed(true)}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(previous => [...previous, coverSrc])}
         />
       </div>
     );

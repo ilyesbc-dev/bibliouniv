@@ -46,6 +46,7 @@ export default function Catalogue() {
         q: debouncedQuery,
         categorie_id: categoryId,
         disponibilite: availability,
+        sort: sortBy,
         page,
         limit: 9,
       },
@@ -65,7 +66,7 @@ export default function Catalogue() {
       });
 
     return () => controller.abort();
-  }, [debouncedQuery, categoryId, availability, page, reloadKey]);
+  }, [debouncedQuery, categoryId, availability, page, sortBy, reloadKey]);
 
   const handleReset = () => {
     setSearchInput('');
@@ -77,18 +78,7 @@ export default function Catalogue() {
     setSearchParams({}, { replace: true });
   };
 
-  const sortedBooks = [...books].sort((a, b) => {
-    if (sortBy === 'title') {
-      return (a.titre || '').localeCompare(b.titre || '', 'fr');
-    }
-    if (sortBy === 'year_desc') {
-      return (Number(b.annee) || 0) - (Number(a.annee) || 0);
-    }
-    if (sortBy === 'available') {
-      return (Number(b.nb_disponibles) || 0) - (Number(a.nb_disponibles) || 0);
-    }
-    return 0;
-  });
+  const sortedBooks = books;
 
   const goToPage = (nextPage) => {
     setPage(nextPage);
@@ -205,7 +195,7 @@ export default function Catalogue() {
                   id="cat-sort"
                   className="form-control"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
                 >
                   <option value="recent">Plus récents</option>
                   <option value="title">Titre (A–Z)</option>

@@ -4,6 +4,7 @@
  * Endpoint: /backend/ajax/check_unique.php?field=email&value=...
  */
 
+define('BIBLIO_PUBLIC_READ', true);
 require_once __DIR__ . '/../includes/helpers.php';
 
 $field = trim((string) ($_GET['field'] ?? $_POST['field'] ?? ''));

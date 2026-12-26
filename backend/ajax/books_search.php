@@ -5,14 +5,21 @@
  * Paramètres : q, categorie_id, disponibilite ('all'|'disponible'|'indisponible'), page, limit
  */
 
+define('BIBLIO_PUBLIC_READ', true);
 require_once __DIR__ . '/../includes/helpers.php';
 
 $pdo = getPDO();
 
-$q             = trim((string) ($_GET['q'] ?? ''));
+$q             = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 200);
+$orderBy = match ($_GET['sort'] ?? 'recent') {
+    'title' => 'l.titre ASC, l.id ASC',
+    'year_desc' => 'l.annee DESC, l.id DESC',
+    'available' => 'l.nb_disponibles DESC, l.id DESC',
+    default => 'l.date_ajout DESC, l.id DESC',
+};
 $categorieId   = isset($_GET['categorie_id']) && $_GET['categorie_id'] !== '' ? (int) $_GET['categorie_id'] : 0;
 $disponibilite = trim((string) ($_GET['disponibilite'] ?? 'all'));
-$page          = max(1, (int) ($_GET['page'] ?? 1));
+$page          = min(100000, max(1, (int) ($_GET['page'] ?? 1)));
 $limit         = (int) ($_GET['limit'] ?? 9);
 if ($limit < 1 || $limit > 50) {
     $limit = 9;
@@ -57,7 +64,7 @@ $sql = "SELECT l.id, l.titre, l.auteur, l.editeur, l.annee, l.isbn, l.resume,
         FROM livres l
         INNER JOIN categories c ON c.id = l.categorie_id
         {$whereSql}
-        ORDER BY l.date_ajout DESC, l.id DESC
+        ORDER BY {$orderBy}
         LIMIT :limit OFFSET :offset";
 
 $stmt = $pdo->prepare($sql);

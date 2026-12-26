@@ -36,8 +36,8 @@ if ($action === 'change_password') {
     if ($oldPassword === '' || $newPassword === '' || $confirmPassword === '') {
         jsonResponse(['success' => false, 'message' => 'Tous les champs de mot de passe sont obligatoires.'], 400);
     }
-    if (strlen($newPassword) < 6) {
-        jsonResponse(['success' => false, 'message' => 'Le nouveau mot de passe doit contenir au moins 6 caractères.'], 422);
+    if (strlen($newPassword) < 12 || strlen($newPassword) > 72) {
+        jsonResponse(['success' => false, 'message' => 'Le nouveau mot de passe doit contenir entre 12 et 72 octets.'], 422);
     }
     if ($newPassword !== $confirmPassword) {
         jsonResponse(['success' => false, 'message' => 'La confirmation du mot de passe ne correspond pas.'], 422);
@@ -54,6 +54,8 @@ if ($action === 'change_password') {
     $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
     $stmtUpd = $pdo->prepare('UPDATE utilisateurs SET mot_de_passe = :hash WHERE id = :id');
     $stmtUpd->execute([':hash' => $newHash, ':id' => $uid]);
+    session_regenerate_id(true);
+    $_SESSION['credential_version'] = hash('sha256', $newHash);
 
     jsonResponse(['success' => true, 'message' => 'Votre mot de passe a été modifié avec succès.']);
 }

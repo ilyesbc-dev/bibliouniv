@@ -44,7 +44,7 @@ export default function Footer() {
 
       <div className="footer-bottom">
         <div className="container">
-          <span>© {new Date().getFullYear()} BiblioUniv — Licence 3 ISIL. Tous droits réservés.</span>
+          <span>© {new Date().getFullYear()} BiblioUniv — Licence 3 ISIL. Tous droits réservés. · <a href="https://openlibrary.org/" target="_blank" rel="noreferrer">Couvertures : Open Library</a></span>
         </div>
       </div>
     </footer>

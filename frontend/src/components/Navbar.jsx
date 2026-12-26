@@ -38,10 +38,14 @@ export default function Navbar() {
   }, []);
 
   const handleLogout = async () => {
-    await logout();
-    toast.success('Vous êtes déconnecté.');
-    setMenuOpen(false);
-    navigate('/');
+    try {
+      await logout();
+      toast.success('Vous êtes déconnecté.');
+      setMenuOpen(false);
+      navigate('/');
+    } catch (error) {
+      toast.error(error.message);
+    }
   };
 
   const closeMenu = () => setMenuOpen(false);

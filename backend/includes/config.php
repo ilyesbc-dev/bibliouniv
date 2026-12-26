@@ -39,13 +39,23 @@ $isHttps = (
     || (($_SERVER['SERVER_PORT'] ?? '') === '443')
 );
 
+// Security headers: API responses may contain credentials or user-specific data.
+ini_set('display_errors', '0');
+if (PHP_SAPI !== 'cli') {
+    set_exception_handler(function (Throwable $error): void {
+        error_log('BiblioUniv unexpected ' . get_class($error) . ' at ' . basename($error->getFile()) . ':' . $error->getLine());
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode(['success' => false, 'message' => 'Une erreur inattendue est survenue. Veuillez réessayer.'], JSON_UNESCAPED_UNICODE);
+    });
+}
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+header('Vary: Origin');
 // Origines autorisées pour CORS (local dev + production Vercel)
 $allowedOrigins = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:4173',
-    'http://127.0.0.1:4173',
-    'http://localhost',
     'https://bibliouniv.vercel.app',
 ];
 
@@ -65,9 +75,7 @@ $originAllowed = false;
 if ($origin !== '') {
     if (in_array($origin, $allowedOrigins, true)) {
         $originAllowed = true;
-    } elseif (preg_match('#^http://(localhost|127\.0\.0\.1)(:\d+)?$#', $origin)) {
-        $originAllowed = true;
-    } elseif (preg_match('#^https://bibliouniv(-[a-z0-9-]+)?\.vercel\.app$#', $origin)) {
+    } elseif (!$isHttps && preg_match('#^http://(localhost|127\.0\.0\.1)(:\d+)?$#', $origin)) {
         $originAllowed = true;
     }
 }
@@ -79,25 +87,50 @@ if ($originAllowed) {
 }
 
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Biblio-Request');
 
-// Répondre immédiatement aux requêtes préflight OPTIONS
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+// Reject untrusted browser origins, including credentialed preflight requests.
+function rejectRequest(int $status, string $message): void {
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'message' => $message], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+$method = $_SERVER['REQUEST_METHOD'] ?? 'CLI';
+if ($origin !== '' && !$originAllowed) {
+    rejectRequest(403, 'Origine non autorisée.');
+}
+if ($method === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
-
-// Configuration sécurisée des cookies de session PHP
-// En HTTPS cross-site (Vercel <-> backend PHP), SameSite=None; Secure est requis
-// pour que le navigateur transmette le cookie de session PHPSESSID.
-if (session_status() === PHP_SESSION_NONE) {
+// A non-simple request header plus exact CORS allowlisting protects cookie-authenticated
+// mutations from cross-site HTML forms. All first-party API writes send this header.
+if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && ($_SERVER['HTTP_X_BIBLIO_REQUEST'] ?? '') !== '1') {
+    rejectRequest(403, 'Requête non autorisée.');
+}
+if (PHP_SAPI !== 'cli' && !defined('BIBLIO_PUBLIC_READ') && session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.gc_maxlifetime', '1800');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
         'domain' => '',
         'secure' => $isHttps,
         'httponly' => true,
-        'samesite' => $isHttps ? 'None' : 'Lax',
+        'samesite' => 'Lax',
     ]);
     session_start();
+    $now = time();
+    if (isset($_SESSION['user']) &&
+        ($now - (int) ($_SESSION['last_activity'] ?? 0) > 1800
+         || $now - (int) ($_SESSION['login_at'] ?? 0) > 43200)) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+    if (isset($_SESSION['user'])) {
+        $_SESSION['last_activity'] = $now;
+    }
 }

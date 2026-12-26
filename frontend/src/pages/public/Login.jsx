@@ -15,6 +15,7 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
 
     if (!email.trim() || !password) {
@@ -85,11 +86,7 @@ export default function Login() {
           Pas encore inscrit ? <Link to="/register">Créer un compte étudiant</Link>
         </div>
 
-        <div className="demo-accounts">
-          <span className="eyebrow">Comptes de démonstration</span><br />
-          Admin : <code>admin@bibliouniv.dz</code> / <code>Admin@2026</code><br />
-          Étudiant : <code>yasmine.amrani@univ.dz</code> / <code>Student@2026</code>
-        </div>
+
       </div>
     </div>
   );

@@ -102,16 +102,8 @@ Ouvrir `http://localhost:5173` dans votre navigateur.
 > VITE_API_BASE=http://localhost/mon-chemin/backend
 > ```
 
-## 🔐 Comptes de test
-| Rôle | Email | Mot de passe | Remarque |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin@bibliouniv.dz` | `Admin@2026` | Accès complet au panneau admin |
-| **Étudiant** | `yasmine.amrani@univ.dz` | `Student@2026` | 1 emprunt en cours, 1 réservation en attente |
-| **Étudiant** | `mehdi.bouzid@univ.dz` | `Student@2026` | Possède un emprunt **en retard** (pour tester le blocage) |
-| **Étudiant** | `ines.cherif@univ.dz` | `Student@2026` | 1 emprunt en cours |
-| **Étudiant** | `rayan.khelifi@univ.dz` | `Student@2026` | Possède un emprunt **en retard** |
-| **Étudiant** | `sarah.mansouri@univ.dz` | `Student@2026` | 1 emprunt en cours, 1 réservation en attente |
-| **Étudiant** | `omar.taleb@univ.dz` | `Student@2026` | Historique avec 1 emprunt rendu |
+## 🔐 Comptes et secrets
+Les comptes de démonstration sont importés sans mot de passe utilisable. Aucun mot de passe ne doit être publié. Définir des mots de passe uniques par le script CLI documenté dans `DEPLOYMENT.md`. Ne jamais importer les dumps sur une base existante : ils sont réservés aux tests et installations neuves.
 
 ## ✅ Checklist de démonstration (Soutenance)
 - [ ] Page d'accueil : 6 derniers livres et horaires.
@@ -119,6 +111,6 @@ Ouvrir `http://localhost:5173` dans votre navigateur.
 - [ ] Inscription : tester la vérification d'unicité AJAX avec `yasmine.amrani@univ.dz`.
 - [ ] Connexion étudiant (`mehdi.bouzid@univ.dz`) : vérifier l'alerte rouge et le **blocage de réservation** dû au retard.
 - [ ] Connexion étudiant (`yasmine.amrani@univ.dz`) : réserver un livre disponible, puis annuler une réservation en attente.
-- [ ] Connexion admin (`admin@bibliouniv.dz`) : graphiques Chart.js, ajout d'un livre avec image + aperçu en direct, suppression AJAX avec modale, validation d'une réservation (création d'emprunt 14j), retour d'un livre, export CSV, lecture d'un message de contact.
+- [ ] Connexion avec le compte administrateur configuré : graphiques Chart.js, ajout d'un livre avec image + aperçu en direct, suppression AJAX avec modale, validation d'une réservation (création d'emprunt 14j), retour d'un livre, export CSV, lecture d'un message de contact.
 - [ ] Chatbot : tester `Horaires`, `Clean Code`, et `Mes emprunts`.
 - [ ] Mode sombre / clair persistant après rechargement de la page.

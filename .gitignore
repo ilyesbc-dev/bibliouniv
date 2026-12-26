@@ -35,3 +35,8 @@ Thumbs.db
 
 # Vercel
 .vercel/
+
+# Automated browser test outputs
+playwright-report/
+test-results/
+__pycache__/

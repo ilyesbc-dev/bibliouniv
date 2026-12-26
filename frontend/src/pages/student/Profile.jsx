@@ -41,8 +41,8 @@ export default function StudentProfile() {
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
-    if (passwords.new_password.length < 6) {
-      toast.error('Le nouveau mot de passe doit contenir au moins 6 caractères.');
+    if (new TextEncoder().encode(passwords.new_password).length < 12 || new TextEncoder().encode(passwords.new_password).length > 72) {
+      toast.error('Le nouveau mot de passe doit contenir entre 12 et 72 octets.');
       return;
     }
     if (passwords.new_password !== passwords.confirm_password) {

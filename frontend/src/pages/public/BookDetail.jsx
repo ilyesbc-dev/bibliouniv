@@ -57,6 +57,7 @@ export default function BookDetail() {
   }, [loadBook]);
 
   const handleReserve = async () => {
+    if (reserving) return;
     if (!user) {
       toast.info('Connectez-vous en tant qu\'étudiant pour réserver un livre.');
       navigate('/login');

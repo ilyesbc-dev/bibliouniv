@@ -5,6 +5,7 @@
  * Retourne uniquement des compteurs réels issus de la base de données (aucune donnée personnelle).
  */
 
+define('BIBLIO_PUBLIC_READ', true);
 require_once __DIR__ . '/../includes/helpers.php';
 
 $pdo = getPDO();

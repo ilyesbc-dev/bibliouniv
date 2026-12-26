@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest } from '../api/client';
 
 const AuthContext = createContext(null);
@@ -6,29 +6,45 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState('');
+  const generation = useRef(0);
 
   const checkSession = useCallback(async () => {
+    const id = ++generation.current;
     try {
       const data = await apiRequest('/auth/me.php');
+      if (id !== generation.current) return;
+      setSessionError('');
       setUser(data.authenticated ? data.user : null);
-    } catch {
-      setUser(null);
+    } catch (error) {
+      if (id !== generation.current) return;
+      setSessionError(error.message);
     } finally {
-      setLoading(false);
+      if (id === generation.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     checkSession();
+    return () => { generation.current += 1; };
   }, [checkSession]);
 
   const login = async (email, password) => {
-    const data = await apiRequest('/auth/login.php', {
-      method: 'POST',
-      body: { email, password },
-    });
-    setUser(data.user);
-    return data;
+    const id = ++generation.current;
+    try {
+      const data = await apiRequest('/auth/login.php', {
+        method: 'POST', body: { email, password },
+      });
+      const session = await apiRequest('/auth/me.php');
+      if (!session.authenticated) throw new Error('La session n’a pas pu être enregistrée. Vérifiez les cookies de votre navigateur.');
+      if (id === generation.current) {
+        setUser(session.user);
+        setSessionError('');
+      }
+      return { ...data, user: session.user };
+    } finally {
+      if (id === generation.current) setLoading(false);
+    }
   };
 
   const register = async (formData) => {
@@ -39,10 +55,15 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    const id = ++generation.current;
     try {
       await apiRequest('/auth/logout.php', { method: 'POST' });
+      if (id === generation.current) {
+        setUser(null);
+        setSessionError('');
+      }
     } finally {
-      setUser(null);
+      if (id === generation.current) setLoading(false);
     }
   };
 
@@ -51,7 +72,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, checkSession, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, sessionError, login, register, logout, checkSession, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
