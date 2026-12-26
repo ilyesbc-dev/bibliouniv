@@ -1,13 +1,5 @@
-name: One-time verified BiblioUniv import
-on:
-  push:
-    branches: [hardening/production-readiness]
-    paths:
-      - release-source.zip
-      - .github/workflows/release-import.yml
-concurrency:
-  group: biblio-release-import
-  cancel-in-progress: true
+name: BiblioUniv CI
+on: [push, pull_request]
 permissions:
   contents: read
 jobs:
@@ -37,10 +29,6 @@ jobs:
       DB_PASS: disposable_ci_database_password
     steps:
       - uses: actions/checkout@v4
-      - name: Verify and unpack the exact release source
-        run: |
-          echo 'b040f694558e8718342d2e9d2edc5abb17a94013cd3d8634635449cffe6e32eb  release-source.zip' | sha256sum --check
-          unzip -o release-source.zip
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -92,22 +80,3 @@ jobs:
             sleep 1
           done
           npm run test:e2e
-
-  commit-verified-source:
-    needs: test
-    if: github.ref == 'refs/heads/hardening/production-readiness'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Commit only verified source to the test branch
-        run: |
-          echo 'b040f694558e8718342d2e9d2edc5abb17a94013cd3d8634635449cffe6e32eb  release-source.zip' | sha256sum --check
-          unzip -o release-source.zip
-          git rm release-source.zip
-          git add --all
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Import tested BiblioUniv source improvements'
-          git push origin HEAD:refs/heads/hardening/production-readiness
